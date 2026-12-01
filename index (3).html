@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pacchi in arrivo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd400">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick utility for checking parcels on a phone.
+   IDEA: a courier's parcel label and yellow packing tape.
+   PICTURE: the parcel list itself, each card a label with a 5-step track.
+   COLOUR and TYPE: white/black with courier-tape yellow; night on #121210. Archivo 800 + Inter.
+   LAYOUT: one column up to 720px, tape header, cards expand in place, sheets for add/delete. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121210);--card:light-dark(#fff,#1d1d1a);--ink:light-dark(#141412,#f1f0ea);--mute:light-dark(#6b6a63,#a3a197);--line:light-dark(#e3e1d9,#2e2d29);--tape:#ffd400;--tapeink:#141412;--ok:light-dark(#1a7f3c,#5fd38a);--bad:light-dark(#c2261d,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;margin:0;line-height:1.05}
+.top{background:var(--tape);color:var(--tapeink);padding:22px max(5vw,16px) 18px;background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(0,0,0,.05) 22px 44px)}
+.top .in{max-width:720px;margin:auto}
+.top h1{font-size:clamp(32px,8vw,44px);font-weight:800;letter-spacing:-.02em}
+.top p{margin:6px 0 0;font-weight:500}
+.top .chk{font-size:13px;margin:2px 0 14px;opacity:.75;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--tapeink);opacity:.4}
+.dot.run{opacity:1;animation:p 1s infinite alternate}@keyframes p{to{opacity:.2}}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--tapeink);background:var(--tapeink);color:var(--tape);font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--tapeink)}.btn:disabled{opacity:.5}
+.btn:focus-visible,.icon:focus-visible,.card>button:focus-visible{outline:3px solid #2a6bff;outline-offset:2px}
+main{max-width:720px;margin:auto;padding:18px max(4vw,12px) 80px}
+.sec{font:700 15px Archivo,sans-serif;color:var(--mute);margin:22px 4px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.card>button{all:unset;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;width:100%;box-sizing:border-box;cursor:pointer}
+.badge{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:800 13px Archivo,sans-serif;color:#fff}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eta{text-align:right;font:700 15px Archivo,sans-serif;white-space:nowrap}
+.eta small{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+.track{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0 14px 14px}
+.track i{height:5px;border-radius:3px;background:var(--line)}
+.track i.on{background:var(--ink)}.track.done i{background:var(--ok)}.track.bad i.on{background:var(--bad)}
+.det{border-top:1px solid var(--line);padding:14px;display:grid;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.code{font:600 15px ui-monospace,Menlo,monospace;background:var(--bg);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--tape);color:var(--tapeink);font-weight:600;text-decoration:none}
+.lnk.alt{background:var(--bg);color:var(--ink)}
+.icon{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.icon.del{color:var(--bad)}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 10px 10px;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--ink)}
+.tl li:first-child::before{background:var(--ink)}
+.tl small{display:block;color:var(--mute)}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+input,select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.empty b{display:block;font:800 22px Archivo,sans-serif;color:var(--ink);margin-bottom:6px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}
+.chatlog{overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;min-height:0}
+.bub{max-width:85%;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
+.bub.me{align-self:flex-end;background:var(--tape);color:#141412;border-bottom-right-radius:4px}
+.bub.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bub.typing{font-style:italic;opacity:.7}
+.pane{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px}
+.pane h2{font-size:24px}
+.msg{font-size:14px;color:var(--mute);margin:0}
+.grp{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.grp h3{font-size:16px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:500;min-height:44px}
+.sw input{width:22px;min-height:22px;flex:none;accent-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.dot.run{animation:none}}
+</style>
+</head>
+<body>
+<script>window.onerror=function(m,s,l){var e=document.getElementById('sum');if(e)e.textContent='Errore pagina: '+m+' (riga '+l+')';};</script>
+<header class="top"><div class="in">
+  <h1>Pacchi in arrivo</h1>
+  <p id="sum">Carico…</p>
+  <div class="chk"><span class="dot" id="dot"></span><span id="chk">Controllo Gmail automatico</span></div>
+  <div class="acts">
+    <button class="btn" id="bAdd">+ Aggiungi</button>
+    <button class="btn alt" id="bGmail">Controlla ora</button>
+    <button class="btn alt" id="bChat">💬 Assistente</button>
+    <button class="btn alt" id="bSet">Impostazioni</button>
+  </div>
+</div></header>
+<main id="list"></main>
+
+<div class="sheet" id="sAdd"><form class="pane" id="fAdd">
+  <h2 id="addTitle">Nuova spedizione</h2>
+  <label>Nome<input id="iName" placeholder="Es. Cuffie, ricambio bici…" required></label>
+  <label>Numero di tracking<input id="iCode" autocapitalize="characters" autocomplete="off"></label>
+  <label>Corriere<select id="iCar"></select></label>
+  <label>Numero d'ordine (se non hai il tracking)<input id="iOrd" autocomplete="off" placeholder="Es. 405-1234567-1234567"></label>
+  <label>Negozio<input id="iShop" placeholder="Amazon, Zalando…"></label>
+  <label>Consegna prevista<input id="iEta" type="date"></label>
+  <div class="row"><button class="btn" type="submit">Salva</button><button class="icon" type="button" data-close>Annulla</button></div>
+</form></div>
+
+<div class="sheet" id="sChat"><div class="pane" style="grid-template-rows:auto 1fr auto;height:80vh">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Assistente</h2><button class="icon" data-close>Chiudi</button></div>
+  <div id="chatLog" class="chatlog" aria-live="polite"><div class="bub bot">Ciao! Chiedimi dei tuoi pacchi, per esempio “quando arriva il libro?”, oppure incolla un messaggio del corriere e lo aggiungo io.</div></div>
+  <form id="chatF" style="display:flex;gap:8px"><input id="chatIn" autocomplete="off" placeholder="Scrivi un messaggio…" aria-label="Messaggio per l'assistente"><button class="btn" id="chatGo">Invia</button></form>
+</div></div>
+<div class="sheet" id="sSet"><div class="pane">
+  <h2>Impostazioni</h2>
+  <div class="grp"><h3>Notifiche su Telegram</h3>
+    <label class="sw">Notifiche attive<input type="checkbox" data-s="notify"></label>
+    <label class="sw">Nuova spedizione trovata<input type="checkbox" data-n="nuovo"></label>
+    <label class="sw">Spedito<input type="checkbox" data-n="spedito"></label>
+    <label class="sw">In consegna<input type="checkbox" data-n="consegna"></label>
+    <label class="sw">Consegnato<input type="checkbox" data-n="consegnato"></label>
+    <label class="sw">Problema con la consegna<input type="checkbox" data-n="problema"></label>
+    <div class="row"><button class="icon" id="bPush">Attiva le notifiche sull'app</button></div>
+    <div class="row"><button class="icon" id="bTest">Invia notifica di prova</button></div>
+    <p class="msg" id="tgMsg"></p>
+  </div>
+  <div class="grp"><h3>Controllo Gmail</h3>
+    <label>Controlla le mail<select data-s="interval"><option value="15">ogni 15 minuti</option><option value="30">ogni 30 minuti</option><option value="60">ogni ora</option><option value="180">ogni 3 ore</option></select></label>
+    <label>Cerca nelle email degli ultimi<select data-s="days"><option value="7">7 giorni</option><option value="14">14 giorni</option><option value="21">21 giorni</option><option value="30">30 giorni</option><option value="60">60 giorni</option></select></label>
+    <label>Altri mittenti da controllare<input data-s="extra" placeholder="es. zalando.it, aliexpress.com" autocomplete="off"></label>
+    <p class="msg">Domini separati da virgola: utile per negozi che scrivono da indirizzi particolari.</p>
+  </div>
+  <div class="grp"><h3>Elenco</h3>
+    <label>Mostra i consegnati per<select data-s="keepDays"><option value="3">3 giorni</option><option value="7">7 giorni</option><option value="30">30 giorni</option><option value="0">sempre</option></select></label>
+    <div class="row"><button class="icon del" id="bClear">Elimina tutti i consegnati</button></div>
+    <div class="row"><a class="lnk alt" id="sheetLink" href="#" target="_blank" rel="noopener">Apri l'archivio (Foglio Google)</a></div>
+  </div>
+  <div class="row"><button class="btn" type="button" data-close>Fatto</button></div>
+</div></div>
+
+<div class="sheet" id="sDel"><div class="pane">
+  <h2>Eliminare?</h2><p class="msg" id="delMsg"></p>
+  <div class="row"><button class="btn" id="delYes" style="background:var(--bad);border-color:var(--bad);color:#fff">Elimina</button><button class="icon" data-close>Annulla</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<style>#setup[hidden]{display:none!important}</style>
+<div id="setup" hidden style="position:fixed;inset:0;z-index:99;background:var(--bg,#fff);display:flex;align-items:center;justify-content:center;padding:24px">
+ <form id="setupF" style="max-width:420px;width:100%;display:grid;gap:14px;font:16px/1.5 Inter,system-ui,sans-serif">
+  <img src="icon-192.png" alt="" width="72" height="72">
+  <h2 style="font:800 28px/1.1 Archivo,sans-serif;margin:0">Collega la tua app</h2>
+  <p style="margin:0">Incolla qui il link completo della tua app Pacchi (quello che finisce con <b>?k=</b> e il codice). Lo chiedo solo questa volta: resta salvato su questo telefono.</p>
+  <textarea id="setupL" rows="4" required placeholder="https://script.google.com/macros/s/.../exec?k=..." style="width:100%;font:14px ui-monospace,monospace;padding:10px;border-radius:12px;border:1px solid #ccc;background:transparent;color:inherit"></textarea>
+  <p id="setupE" style="margin:0;color:#c62828"></p>
+  <button class="btn" type="submit" style="min-height:52px">Collega</button>
+ </form>
+</div>
+
+
+<script>
+{
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const API=LS.get('pacchi_url'),KEY=LS.get('pacchi_k');
+const showSetup=msg=>{document.getElementById('setup').hidden=false;document.getElementById('setupE').textContent=msg||''};
+document.getElementById('setupF').onsubmit=ev=>{ev.preventDefault();
+ const v=document.getElementById('setupL').value.trim();let u;try{u=new URL(v)}catch(e){}
+ const k=u&&u.searchParams.get('k');
+ if(!u||!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u.origin+u.pathname)||!k){document.getElementById('setupE').textContent='Questo non sembra il link giusto: deve iniziare con https://script.google.com/macros/s/ e contenere ?k=';return}
+ LS.set('pacchi_url',u.origin+u.pathname);LS.set('pacchi_k',k);location.reload()};
+if(!API||!KEY)showSetup();
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const call=(fn,...a)=>{if(!API||!KEY)return Promise.reject(new Error('App non collegata'));
+ return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:KEY,fn:fn,args:a})})
+  .then(r=>{if(!r.ok)throw new Error('Il server non risponde ('+r.status+')');return r.json()})
+  .then(j=>{if(j.ok)return j.data;if(/Codice non valido/.test(j.error)){LS.del('pacchi_k');showSetup('Il codice non è più valido: incolla di nuovo il link.')}throw new Error(j.error)})};
+const CAR={
+ amazon:{n:'Amazon',c:'#232f3e',u:k=>'https://www.amazon.it/gp/your-account/order-history'},
+ brt:{n:'BRT',c:'#d0021b',u:k=>'https://services.brt.it/it/tracking?OP=N&CD='+k},
+ gls:{n:'GLS',c:'#061ab1',u:k=>'https://gls-group.com/IT/it/servizi-online/ricerca-spedizioni?match='+k},
+ poste:{n:'Poste',c:'#0047bb',u:k=>'https://www.poste.it/cerca/index.html#/risultati-spedizioni/'+k},
+ sda:{n:'SDA',c:'#0a7d3b',u:k=>'https://www.poste.it/cerca/index.html#/risultati-spedizioni/'+k},
+ dhl:{n:'DHL',c:'#d40511',u:k=>'https://www.dhl.com/it-it/home/tracciabilita.html?tracking-id='+k},
+ ups:{n:'UPS',c:'#351c15',u:k=>'https://www.ups.com/track?loc=it_IT&tracknum='+k},
+ fedex:{n:'FedEx',c:'#4d148c',u:k=>'https://www.fedex.com/fedextrack/?trknbr='+k},
+ dpd:{n:'DPD',c:'#dc0032',u:k=>'https://tracking.dpd.de/status/it_IT/parcel/'+k},
+ inpost:{n:'InPost',c:'#e5a800',u:k=>'https://inpost.it/trova-il-tuo-pacco?number='+k},
+ altro:{n:'Altro',c:'#555',u:k=>'https://t.17track.net/it#nums='+k}};
+const STEPS=['ordinato','spedito','transito','consegna','consegnato'];
+const LBL={ordinato:'Ordinato',spedito:'Spedito',transito:'In transito',consegna:'In consegna',consegnato:'Consegnato',problema:'Problema'};
+const clean=k=>String(k||'').toUpperCase().replace(/[^A-Z0-9-]/g,'');
+const guess=k=>{k=clean(k);
+ if(/^TBA\d+/.test(k))return'amazon';if(/^1Z[0-9A-Z]{16}$/.test(k))return'ups';
+ if(/^JJD\d+|^JVGL|^\d{10}$/.test(k))return'dhl';if(/^[A-Z]{2}\d{9}[A-Z]{2}$/.test(k))return'poste';
+ if(/^\d{24}$/.test(k))return'inpost';if(/^\d{12}$|^\d{14}$/.test(k))return'brt';return'altro'};
+let items=[],set={notifyOn:{}},info={},open=null,editId=null,checking=false,loaded=false,busy=0;
+const dfmt=s=>{if(!s)return'';const d=new Date(s.length<11?s+'T12:00':s);if(isNaN(d))return String(s);
+ const t=new Date();t.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const diff=Math.round((x-t)/864e5);
+ if(diff===0)return'Oggi';if(diff===1)return'Domani';if(diff===-1)return'Ieri';
+ return d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})};
+const tfmt=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2800)}
+const errTxt=e=>String(e&&e.message||e||'errore').replace(/^Exception:\s*/,'');
+function apply(d){items=d.items||[];set=d.settings||set;info=d;loaded=true;fillSet();render();chkLine()}
+function chkLine(){if(checking)return;const l=info.lastCheck;
+ $('#chk').textContent=info.lastError?'Ultimo controllo non riuscito: '+info.lastError:l?'Ultimo controllo Gmail: '+tfmt(l):'Controllo Gmail automatico'}
+async function load(){const tm=setTimeout(()=>{if(!loaded)$('#sum').textContent='Il caricamento non risponde: ricarica la pagina'},20000);try{apply(await call('apiLoad'))}catch(e){$('#sum').textContent='Non riesco a caricare: '+errTxt(e)}finally{clearTimeout(tm)}}
+async function save(it){busy++;try{apply(await call('apiSave',it))}catch(e){toast('Salvataggio non riuscito: '+errTxt(e))}finally{busy--}}
+
+function card(it){const c=CAR[it.carrier]||CAR.altro,idx=STEPS.indexOf(it.status),bad=it.status==='problema',done=it.status==='consegnato';
+ const last=(it.events||[])[0];const isOpen=open===it.id;
+ const amzOrder=!it.code&&it.order&&/^\d{3}-\d{7}-\d{7}$/.test(it.order);
+ return `<div class="card"><button data-open="${esc(it.id)}" aria-expanded="${isOpen}">
+ <span class="badge" style="background:${c.c}">${c.ico?`<img src="${c.ico}" alt="${esc(c.n)}" width="34" height="34" style="background:#fff;padding:4px;border-radius:9px;box-sizing:border-box" onerror="this.replaceWith(this.alt.slice(0,3).toUpperCase())">`:esc(c.n.slice(0,3).toUpperCase())}</span>
+ <span><div class="nm">${esc(it.name)}</div><div class="st">${esc(LBL[it.status]||it.status)}${last?' · '+esc(last.t):''}</div></span>
+ <span class="eta">${done?'✓':esc(dfmt(it.eta))||'—'}<small>${esc(it.shop||c.n)}</small></span></button>
+ <div class="track${done?' done':''}${bad?' bad':''}">${STEPS.map((s,i)=>`<i class="${i<=idx||bad&&i<2?'on':''}"></i>`).join('')}</div>
+ ${isOpen?`<div class="det">
+  ${it.code?`<div class="row"><span class="code">${esc(it.code)}</span><button class="icon" data-copy="${esc(it.code)}">Copia</button></div>
+  <div class="row"><a class="lnk" href="${esc(c.u(encodeURIComponent(it.code)))}" target="_blank" rel="noopener">Traccia su ${esc(c.n)}</a>
+  <a class="lnk alt" href="https://t.17track.net/it#nums=${esc(encodeURIComponent(it.code))}" target="_blank" rel="noopener">17TRACK</a></div>`:
+  `<p class="msg">Tracking non ancora disponibile${it.order?` · ordine <b>${esc(it.order)}</b>`:''}. Verrà aggiunto appena arriva un'email col codice.</p>
+  ${amzOrder?`<div class="row"><a class="lnk" href="https://www.amazon.it/gp/your-account/order-details?orderID=${esc(encodeURIComponent(it.order))}" target="_blank" rel="noopener">Apri l'ordine su Amazon</a></div>`:''}`}
+  <label>Stato<select data-status="${esc(it.id)}">${Object.keys(LBL).map(k=>`<option value="${k}"${k===it.status?' selected':''}>${LBL[k]}</option>`).join('')}</select></label>
+  <form class="row" data-ev="${esc(it.id)}"><input name="t" placeholder="Aggiungi un aggiornamento…" style="flex:1"><button class="icon">Aggiungi</button></form>
+  ${(it.events||[]).length?`<ul class="tl">${it.events.map(e=>`<li>${esc(e.t)}<small>${esc(tfmt(e.d))}</small></li>`).join('')}</ul>`:''}
+  <div class="row"><button class="icon" data-edit="${esc(it.id)}">Modifica</button><button class="icon del" data-del="${esc(it.id)}">Elimina</button></div>
+ </div>`:''}</div>`}
+function render(){const act=items.filter(i=>i.status!=='consegnato').sort((a,b)=>(a.eta||'9').localeCompare(b.eta||'9'));
+ const kd=+set.keepDays,cut=Date.now()-kd*864e5;
+ const dn=items.filter(i=>i.status==='consegnato'&&(!kd||new Date(i.updated||i.created||0)>cut)).sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
+ const today=act.filter(i=>dfmt(i.eta)==='Oggi'||i.status==='consegna').length;
+ $('#sum').textContent=!loaded?'Carico…':act.length?`${act.length} in arrivo${today?` · ${today} ${today>1?'arrivano':'arriva'} oggi`:''}`:'Nessun pacco in arrivo';
+ $('#list').innerHTML=!items.length?(loaded?`<div class="empty"><b>Nessuna spedizione</b>Le spedizioni trovate nelle tue email appariranno qui da sole.</div>`:''):
+  (act.length?`<h3 class="sec">In arrivo</h3>${act.map(card).join('')}`:'')+(dn.length?`<h3 class="sec">Consegnati</h3>${dn.slice(0,15).map(card).join('')}`:'')}
+
+async function checkNow(){if(checking)return;checking=true;$('#dot').classList.add('run');$('#bGmail').disabled=true;$('#chk').textContent='Controllo le mail…';
+ try{const d=await call('apiCheck');apply(d);const r=d.result||{};
+  toast(r.busy?'Un controllo è già in corso':r.nNew||r.nUpd?`${r.nNew} nuove, ${r.nUpd} aggiornate`:'Nessuna novità')}
+ catch(e){toast('Controllo non riuscito: '+errTxt(e))}
+ finally{checking=false;$('#dot').classList.remove('run');$('#bGmail').disabled=false;chkLine()}}
+
+$('#iCar').innerHTML=Object.entries(CAR).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+$('#iCode').addEventListener('input',e=>{if(!editId)$('#iCar').value=guess(e.target.value)});
+const openSheet=id=>{$(id).classList.add('open')},closeAll=()=>document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'));
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeAll()}));
+$('#bAdd').onclick=()=>{editId=null;$('#fAdd').reset();$('#addTitle').textContent='Nuova spedizione';$('#iCar').value='altro';openSheet('#sAdd');setTimeout(()=>$('#iName').focus(),50)};
+$('#bGmail').onclick=checkNow;
+$('#fAdd').addEventListener('submit',e=>{e.preventDefault();const code=clean($('#iCode').value),order=$('#iOrd').value.trim();
+ if(!code&&!order){toast('Serve il tracking o il numero d’ordine');return}
+ const now=new Date().toISOString();const v={name:$('#iName').value.trim(),code,order,carrier:$('#iCar').value,shop:$('#iShop').value.trim(),eta:$('#iEta').value,updated:now};
+ closeAll();
+ if(editId){const ex=items.find(i=>i.id===editId);save({...ex,...v})}
+ else{const st=code?'spedito':'ordinato';const it={...v,status:st,notified:st,events:[{d:now,t:'Aggiunto a mano'}],created:now};
+  items.unshift({...it,id:'tmp'});render();save(it)}});
+let delId=null;
+$('#list').addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-copy],[data-edit],[data-del]');if(!t)return;
+ if(t.dataset.open){open=open===t.dataset.open?null:t.dataset.open;render()}
+ else if(t.dataset.copy){navigator.clipboard.writeText(t.dataset.copy).then(()=>toast('Tracking copiato'),()=>toast('Copia non riuscita'))}
+ else if(t.dataset.edit){const it=items.find(i=>i.id===t.dataset.edit);editId=it.id;$('#addTitle').textContent='Modifica';$('#iName').value=it.name||'';$('#iCode').value=it.code||'';$('#iCar').value=it.carrier||'altro';$('#iOrd').value=it.order||'';$('#iShop').value=it.shop||'';$('#iEta').value=it.eta||'';openSheet('#sAdd')}
+ else if(t.dataset.del){delId=t.dataset.del;$('#delMsg').textContent=(items.find(i=>i.id===delId)||{}).name||'';openSheet('#sDel')}});
+$('#delYes').onclick=async()=>{closeAll();items=items.filter(i=>i.id!==delId);render();try{apply(await call('apiDelete',delId))}catch(e){toast('Eliminazione non riuscita');load()}};
+$('#list').addEventListener('change',e=>{const id=e.target.dataset.status;if(!id)return;const ex=items.find(i=>i.id===id);const now=new Date().toISOString();const st=e.target.value;
+ save({...ex,status:st,notified:st,updated:now,events:[{d:now,t:LBL[st]},...(ex.events||[])].slice(0,20)})});
+$('#list').addEventListener('submit',e=>{e.preventDefault();const id=e.target.dataset.ev,t=e.target.t.value.trim();if(!t)return;const ex=items.find(i=>i.id===id);const now=new Date().toISOString();
+ save({...ex,updated:now,events:[{d:now,t},...(ex.events||[])].slice(0,20)})});
+
+/* impostazioni */
+function fillSet(){document.querySelectorAll('[data-s]').forEach(e=>{const v=set[e.dataset.s];if(e.type==='checkbox')e.checked=!!v;else if(document.activeElement!==e)e.value=String(v??'')});
+ document.querySelectorAll('[data-n]').forEach(e=>{e.checked=!!(set.notifyOn||{})[e.dataset.n];e.disabled=!set.notify});
+ $('#tgMsg').textContent=info.telegram?'Telegram collegato.':'Telegram non ancora collegato: esegui collegaTelegram nello script.';
+ if(info.sheetUrl&&/^https:\/\//.test(info.sheetUrl))$('#sheetLink').href=info.sheetUrl}
+let setTimer=null;
+function saveSet(){fillSet();clearTimeout(setTimer);setTimer=setTimeout(async()=>{try{apply(await call('apiSaveSettings',set))}catch(e){toast('Impostazioni non salvate')}},700)}
+$('#sSet').addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.s){const k=t.dataset.s;set[k]=t.type==='checkbox'?t.checked:['interval','days','keepDays'].includes(k)?+t.value:t.value.trim();saveSet();render()}
+ else if(t.dataset.n){set.notifyOn={...set.notifyOn,[t.dataset.n]:t.checked};saveSet()}});
+$('#bSet').onclick=()=>{fillSet();pushState();$('#bClear').textContent='Elimina tutti i consegnati';openSheet('#sSet')};
+const chatAdd=(t,c)=>{const d=document.createElement('div');d.className='bub '+c;d.textContent=t;$('#chatLog').appendChild(d);$('#chatLog').scrollTop=1e9;return d};
+$('#bChat').onclick=()=>{openSheet('#sChat');setTimeout(()=>$('#chatIn').focus(),50)};
+$('#chatF').onsubmit=async ev=>{ev.preventDefault();const t=$('#chatIn').value.trim();if(!t)return;
+ $('#chatIn').value='';chatAdd(t,'me');const w=chatAdd('sta scrivendo…','bot typing');$('#chatGo').disabled=true;busy++;
+ try{const r=await call('apiChat',t);w.remove();(r.replies&&r.replies.length?r.replies:['Fatto.']).forEach(x=>chatAdd(x,'bot'));if(r.data)apply(r.data)}
+ catch(e){w.remove();chatAdd('Non sono riuscito a rispondere: '+errTxt(e),'bot')}
+ finally{busy--;$('#chatGo').disabled=false;$('#chatIn').focus()}};
+$('#bTest').onclick=async()=>{try{await call('apiTest');toast('Notifica di prova inviata')}catch(e){toast(errTxt(e))}};
+const pushOk='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64uBytes=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');t+='==='.slice((t.length+3)%4);return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+async function pushState(){const b=$('#bPush');if(!pushOk){b.textContent='Notifiche sull\'app non disponibili qui';b.disabled=true;return null}
+ try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+  b.textContent=sub?'Notifiche sull\'app: attive (tocca per spegnerle)':'Attiva le notifiche sull\'app';return sub}catch(e){return null}}
+$('#bPush').onclick=async()=>{const b=$('#bPush');b.disabled=true;
+ try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(sub){try{await call('apiPushSub',sub.endpoint,false)}catch(e){}await sub.unsubscribe();toast('Notifiche sull\'app spente')}
+  else{if(await Notification.requestPermission()!=='granted'){toast('Permesso negato: attiva le notifiche per Pacchi dalle impostazioni del telefono');return}
+   const key=await call('apiPushKey');
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(key)});
+   await call('apiPushSub',sub.endpoint,true);toast('Fatto! Le novità arriveranno anche qui')}
+ }catch(e){toast('Non riuscito: '+errTxt(e))}finally{b.disabled=false;pushState()}};
+if(API&&KEY&&'caches' in window)caches.open('pacchi-cfg').then(c=>c.put(new URL('cfg',location.href).href,new Response(JSON.stringify({API:API,KEY:KEY})))).catch(()=>{});
+$('#bClear').onclick=async e=>{const b=e.currentTarget;const dn=items.filter(i=>i.status==='consegnato');
+ if(!dn.length){toast('Nessun consegnato da eliminare');return}
+ if(!b.dataset.sure){b.dataset.sure='1';b.textContent=`Conferma: elimina ${dn.length}`;setTimeout(()=>{delete b.dataset.sure;b.textContent='Elimina tutti i consegnati'},4000);return}
+ delete b.dataset.sure;b.textContent='Elimina tutti i consegnati';
+ try{apply(await call('apiDelete',dn.map(i=>i.id)));toast(`${dn.length} eliminati`)}catch(err){toast('Eliminazione non riuscita')}};
+
+render();if(API&&KEY)load();
+setInterval(()=>{const a=document.activeElement;if(!document.hidden&&!checking&&!busy&&!document.querySelector('.sheet.open')&&!(a&&a.closest&&a.closest('#list form')))if(API&&KEY)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!checking&&API&&KEY)load()});
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
